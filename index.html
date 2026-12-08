@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letter Delivery Confirmation – Sebastián (Czech Republic)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: #f4f6f8;
+    color: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .card {
+    background: #fff;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 12px;
+    padding: 28px 32px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.09);
+    border: 1px solid #e1e4e8;
+  }
+
+  .badge {
+    display: inline-block;
+    background: #eef2ff;
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+    letter-spacing: 0.4px;
+  }
+
+  h1 {
+    margin: 0 0 10px 0;
+    font-size: 22px;
+    line-height: 1.3;
+  }
+
+  p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #333;
+    margin: 0 0 16px 0;
+  }
+
+  .meta-box {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+
+  .meta-label {
+    color: #666;
+  }
+
+  .meta-val {
+    font-weight: 700;
+    color: #000;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #222;
+  }
+
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+
+  button {
+    width: 100%;
+    padding: 13px 16px;
+    background: #000;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  button:hover {
+    background: #222;
+  }
+
+  button:disabled {
+    background: #6c757d;
+    cursor: not-allowed;
+  }
+
+  .success-box {
+    display: none;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    padding: 18px;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .success-box h2 {
+    margin: 0 0 8px 0;
+    font-size: 19px;
+  }
+
+  .admin-toggle {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+  }
+
+  .admin-toggle a {
+    color: #666;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* Admin generátor odkazů pro tebe */
+  .admin-panel {
+    display: none;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed #ccc;
+  }
+
+  .qr-out {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 14px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: 8px;
+  }
+
+  .link-copy {
+    font-family: monospace;
+    font-size: 12px;
+    word-break: break-all;
+    background: #f1f3f5;
+    padding: 8px;
+    border-radius: 6px;
+    margin-top: 10px;
+    width: 100%;
+  }
+
+  .log-list {
+    margin-top: 14px;
+    font-size: 12px;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <!-- REŽIM PRO PŘÍJEMCE DOPISU -->
+  <div id="receiverView">
+    <div class="badge">🇨🇿 LETTER TRACKER • CZECH REPUBLIC</div>
+    <h1>Thank you for receiving my letter!</h1>
+    <p>
+      Hello! My name is <strong>Sebastián</strong> (12) from the Czech Republic. 
+      If you scanned the QR code from my envelope or letter, you can confirm below that my physical mail arrived safely.
+    </p>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <span class="meta-label">Letter ID:</span>
+        <span class="meta-val" id="displayId">CK-2026-01</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Recipient:</span>
+        <span class="meta-val" id="displayTo">Friend / Organization</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Origin:</span>
+        <span class="meta-val">Chotouchov / Kolín, Czechia</span>
+      </div>
+    </div>
+
+    <div id="formSection">
+      <label for="noteInput">Optional short message or greeting (optional):</label>
+      <textarea id="noteInput" rows="2" placeholder="e.g. Letter arrived safely in Billund! Greetings from our team."></textarea>
+
+      <button id="confirmBtn" onclick="confirmDelivery()">✅ Confirm Letter Delivered</button>
+    </div>
+
+    <div class="success-box" id="successBox">
+      <h2>🎉 Delivery Confirmed!</h2>
+      <p style="color:#065f46; margin-bottom:10px;">
+        Thank you so much! It is awesome to know my letter traveled all the way from Czechia to you.
+      </p>
+      <div id="fallbackMailLink" style="font-size:13px;"></div>
+    </div>
+  </div>
+
+  <!-- PŘEPÍNAČ DO TVÉHO ADMIN GENERÁTORU -->
+  <div class="admin-toggle">
+    <a onclick="toggleAdmin()">⚙️ Správa odkazů & QR generátor (pro odesílatele)</a>
+  </div>
+
+  <!-- REŽIM PRO TEBE (VYTVOŘENÍ ODKAZU A QR PRO NOVÝ DOPIS) -->
+  <div class="admin-panel" id="adminPanel">
+    <h3 style="margin-top:0; font-size:16px;">Vytvořit QR kód pro nový dopis</h3>
+
+    <label for="genId">Kód dopisu (ID):</label>
+    <input type="text" id="genId" value="LEGO-2026-01" oninput="buildLink()">
+
+    <label for="genTo">Příjemce (zobrazí se na stránce):</label>
+    <input type="text" id="genTo" value="LEGO Team (Billund)" oninput="buildLink()">
+
+    <label for="webhookUrl">Volitelné: Google Apps Script Webhook URL (pro automatický zápis do tabulky):</label>
+    <input type="text" id="webhookUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveWebhook()">
+
+    <div class="qr-out">
+      <div id="adminQr"></div>
+      <div class="link-copy" id="generatedUrl"></div>
+    </div>
+
+    <button style="margin-top:10px; background:#1e40af;" onclick="copyGenLink()">📋 Kopírovat odkaz pro dopis</button>
+
+    <div class="log-list" id="localLogList">
+      <strong>Lokální historie potvrzení v tomto prohlížeči:</strong>
+      <div id="logItems" style="margin-top:6px; color:#444;">Zatím žádné záznamy.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Načtení parametrů z URL (?id=...&to=...)
+  const params = new URLSearchParams(window.location.search);
+  const letterId = params.get('id') || 'CK-2026-01';
+  const recipientName = params.get('to') || 'Space & Tech Team';
+
+  document.getElementById('displayId').textContent = letterId;
+  document.getElementById('displayTo').textContent = recipientName;
+
+  // Pokud se stránka otevře s parametrem ?admin=1, rovnou ukáže generátor
+  if (params.get('admin') === '1') {
+    document.getElementById('adminPanel').style.display = 'block';
+  }
+
+  function toggleAdmin() {
+    const p = document.getElementById('adminPanel');
+    p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+    if (p.style.display === 'block') {
+      buildLink();
+      renderLocalLogs();
+    }
+  }
+
+  function saveWebhook() {
+    localStorage.setItem('ck_webhook_url', document.getElementById('webhookUrl').value.trim());
+  }
+
+  // Načtení uloženého webhooku
+  const savedHook = localStorage.getItem('ck_webhook_url') || '';
+  document.getElementById('webhookUrl').value = savedHook;
+
+  function buildLink() {
+    const id = encodeURIComponent(document.getElementById('genId').value.trim() || 'CK-01');
+    const to = encodeURIComponent(document.getElementById('genTo').value.trim() || 'Team');
+    const baseUrl = window.location.origin + window.location.pathname;
+    const fullUrl = `${baseUrl}?id=${id}&to=${to}`;
+
+    document.getElementById('generatedUrl').textContent = fullUrl;
+
+    const qrBox = document.getElementById('adminQr');
+    qrBox.innerHTML = '';
+    new QRCode(qrBox, {
+      text: fullUrl,
+      width: 140,
+      height: 140,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  function copyGenLink() {
+    const url = document.getElementById('generatedUrl').textContent;
+    navigator.clipboard.writeText(url).then(() => {
+      alert('Odkaz zkopírován! Můžeš ho vložit do generátoru dopisů.');
+    });
+  }
+
+  async function confirmDelivery() {
+    const btn = document.getElementById('confirmBtn');
+    const note = document.getElementById('noteInput').value.trim();
+    const timestamp = new Date().toISOString();
+
+    btn.disabled = true;
+    btn.textContent = 'Saving confirmation...';
+
+    const payload = {
+      id: letterId,
+      recipient: recipientName,
+      note: note || '(No message)',
+      time: timestamp,
+      userAgent: navigator.userAgent
+    };
+
+    // 1. Uložení do localStorage (pro testování)
+    const logs = JSON.parse(localStorage.getItem('ck_delivery_logs') || '[]');
+    logs.unshift(payload);
+    localStorage.setItem('ck_delivery_logs', JSON.stringify(logs));
+
+    // 2. Odeslání na Google Apps Script Webhook, pokud je nastavený
+    const hookUrl = localStorage.getItem('ck_webhook_url');
+    let webhookSent = false;
+
+    if (hookUrl && hookUrl.startsWith('https://')) {
+      try {
+        await fetch(hookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        webhookSent = true;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Zobrazení poděkování
+    document.getElementById('formSection').style.display = 'none';
+    document.getElementById('successBox').style.display = 'block';
+
+    // Pokud není připojený online webhook, nabídne příjemci i jednoklikový e-mail
+    if (!webhookSent) {
+      const subject = encodeURIComponent(`Letter ${letterId} Delivered!`);
+      const body = encodeURIComponent(`Hi Sebastián,\n\nYour letter (${letterId}) to ${recipientName} arrived safely!\n\nMessage: ${note || 'Greetings!'}`);
+      document.getElementById('fallbackMailLink').innerHTML =
+        `Want to send a quick email backup too? <a href="mailto:?subject=${subject}&body=${body}" style="color:#065f46; font-weight:bold;">Open pre-filled email</a>`;
+    }
+  }
+
+  function renderLocalLogs() {
+    const logs = JSON.parse(localStorage.getItem('ck_delivery_logs') || '[]');
+    const container = document.getElementById('logItems');
+    if (logs.length === 0) {
+      container.textContent = 'Zatím žádné záznamy.';
+      return;
+    }
+    container.innerHTML = logs.map(l =>
+      `<div style="border-bottom:1px solid #ddd; padding:4px 0;">
+        <strong>${l.id}</strong> (${l.recipient}) – ${new Date(l.time).toLocaleString('cs-CZ')}<br>
+        <em>Zpráva:</em> ${l.note}
+      </div>`
+    ).join('');
+  }
+</script>
+
+</body>
+</html>
