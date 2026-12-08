@@ -135,6 +135,17 @@
     font-size: 19px;
   }
 
+  .error-note {
+    display: none;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
   .admin-toggle {
     margin-top: 22px;
     text-align: center;
@@ -148,7 +159,6 @@
     cursor: pointer;
   }
 
-  /* Admin generátor odkazů pro tebe */
   .admin-panel {
     display: none;
     margin-top: 18px;
@@ -192,13 +202,13 @@
 <body>
 
 <div class="card">
-  <!-- REŽIM PRO PŘÍJEMCE DOPISU -->
+  <!-- POHLED PRO PŘÍJEMCE DOPISU -->
   <div id="receiverView">
     <div class="badge">🇨🇿 LETTER TRACKER • CZECH REPUBLIC</div>
     <h1>Thank you for receiving my letter!</h1>
     <p>
-      Hello! My name is <strong>Sebastián</strong> (12) from the Czech Republic. 
-      If you scanned the QR code from my envelope or letter, you can confirm below that my physical mail arrived safely.
+      Hello! My name is <strong>Sebastián</strong> (12) from the Czech Republic.
+      If you scanned the QR code from my letter or envelope, you can confirm below that my physical mail arrived safely.
     </p>
 
     <div class="meta-box">
@@ -216,8 +226,10 @@
       </div>
     </div>
 
+    <div class="error-note" id="errorNote"></div>
+
     <div id="formSection">
-      <label for="noteInput">Optional short message or greeting (optional):</label>
+      <label for="noteInput">Optional short message or greeting:</label>
       <textarea id="noteInput" rows="2" placeholder="e.g. Letter arrived safely in Billund! Greetings from our team."></textarea>
 
       <button id="confirmBtn" onclick="confirmDelivery()">✅ Confirm Letter Delivered</button>
@@ -226,29 +238,26 @@
     <div class="success-box" id="successBox">
       <h2>🎉 Delivery Confirmed!</h2>
       <p style="color:#065f46; margin-bottom:10px;">
-        Thank you so much! It is awesome to know my letter traveled all the way from Czechia to you.
+        Thank you so much! Your confirmation has been sent to Sebastián.
       </p>
       <div id="fallbackMailLink" style="font-size:13px;"></div>
     </div>
   </div>
 
-  <!-- PŘEPÍNAČ DO TVÉHO ADMIN GENERÁTORU -->
+  <!-- PŘEPÍNAČ DO SPRÁVY -->
   <div class="admin-toggle">
-    <a onclick="toggleAdmin()">⚙️ Správa odkazů & QR generátor (pro odesílatele)</a>
+    <a onclick="toggleAdmin()">⚙️ Správa odkazů & QR generátor</a>
   </div>
 
-  <!-- REŽIM PRO TEBE (VYTVOŘENÍ ODKAZU A QR PRO NOVÝ DOPIS) -->
+  <!-- SPRÁVA PRO ODESÍLATELE -->
   <div class="admin-panel" id="adminPanel">
-    <h3 style="margin-top:0; font-size:16px;">Vytvořit QR kód pro nový dopis</h3>
+    <h3 style="margin-top:0; font-size:16px;">Vytvořit odkaz & QR kód pro dopis</h3>
 
     <label for="genId">Kód dopisu (ID):</label>
     <input type="text" id="genId" value="LEGO-2026-01" oninput="buildLink()">
 
     <label for="genTo">Příjemce (zobrazí se na stránce):</label>
     <input type="text" id="genTo" value="LEGO Team (Billund)" oninput="buildLink()">
-
-    <label for="webhookUrl">Volitelné: Google Apps Script Webhook URL (pro automatický zápis do tabulky):</label>
-    <input type="text" id="webhookUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveWebhook()">
 
     <div class="qr-out">
       <div id="adminQr"></div>
@@ -258,14 +267,15 @@
     <button style="margin-top:10px; background:#1e40af;" onclick="copyGenLink()">📋 Kopírovat odkaz pro dopis</button>
 
     <div class="log-list" id="localLogList">
-      <strong>Lokální historie potvrzení v tomto prohlížeči:</strong>
+      <strong>Lokální historie v tomto prohlížeči:</strong>
       <div id="logItems" style="margin-top:6px; color:#444;">Zatím žádné záznamy.</div>
     </div>
   </div>
 </div>
 
 <script>
-  // Načtení parametrů z URL (?id=...&to=...)
+  const WEB3FORMS_KEY = "cfbd4de8-97b7-411c-a2ef-27147a4043af";
+
   const params = new URLSearchParams(window.location.search);
   const letterId = params.get('id') || 'CK-2026-01';
   const recipientName = params.get('to') || 'Space & Tech Team';
@@ -273,9 +283,10 @@
   document.getElementById('displayId').textContent = letterId;
   document.getElementById('displayTo').textContent = recipientName;
 
-  // Pokud se stránka otevře s parametrem ?admin=1, rovnou ukáže generátor
   if (params.get('admin') === '1') {
     document.getElementById('adminPanel').style.display = 'block';
+    buildLink();
+    renderLocalLogs();
   }
 
   function toggleAdmin() {
@@ -286,14 +297,6 @@
       renderLocalLogs();
     }
   }
-
-  function saveWebhook() {
-    localStorage.setItem('ck_webhook_url', document.getElementById('webhookUrl').value.trim());
-  }
-
-  // Načtení uloženého webhooku
-  const savedHook = localStorage.getItem('ck_webhook_url') || '';
-  document.getElementById('webhookUrl').value = savedHook;
 
   function buildLink() {
     const id = encodeURIComponent(document.getElementById('genId').value.trim() || 'CK-01');
@@ -318,60 +321,78 @@
   function copyGenLink() {
     const url = document.getElementById('generatedUrl').textContent;
     navigator.clipboard.writeText(url).then(() => {
-      alert('Odkaz zkopírován! Můžeš ho vložit do generátoru dopisů.');
+      alert('Odkaz zkopírován! Vlož ho do generátoru dopisů.');
     });
   }
 
   async function confirmDelivery() {
     const btn = document.getElementById('confirmBtn');
+    const errBox = document.getElementById('errorNote');
     const note = document.getElementById('noteInput').value.trim();
     const timestamp = new Date().toISOString();
 
+    errBox.style.display = 'none';
     btn.disabled = true;
-    btn.textContent = 'Saving confirmation...';
+    btn.textContent = 'Sending confirmation...';
 
     const payload = {
       id: letterId,
       recipient: recipientName,
       note: note || '(No message)',
-      time: timestamp,
-      userAgent: navigator.userAgent
+      time: timestamp
     };
 
-    // 1. Uložení do localStorage (pro testování)
     const logs = JSON.parse(localStorage.getItem('ck_delivery_logs') || '[]');
     logs.unshift(payload);
     localStorage.setItem('ck_delivery_logs', JSON.stringify(logs));
 
-    // 2. Odeslání na Google Apps Script Webhook, pokud je nastavený
-    const hookUrl = localStorage.getItem('ck_webhook_url');
-    let webhookSent = false;
+    let emailSent = false;
 
-    if (hookUrl && hookUrl.startsWith('https://')) {
-      try {
-        await fetch(hookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        webhookSent = true;
-      } catch (e) {
-        console.error(e);
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `Dopis doručen: ${letterId} (${recipientName})`,
+          from_name: "Letter Tracker – Czechia",
+          letter_id: letterId,
+          recipient: recipientName,
+          message: note || "(Bez vzkazu)",
+          confirmed_at: timestamp,
+          page_url: window.location.href
+        })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        emailSent = true;
+      } else {
+        errBox.textContent = "Server hlásí chybu odeslání. Můžeš poslat potvrzení i e-mailem níže.";
+        errBox.style.display = 'block';
       }
+    } catch (e) {
+      errBox.textContent = "Nepodařilo se spojit se serverem. Můžeš poslat potvrzení e-mailem níže.";
+      errBox.style.display = 'block';
     }
 
-    // Zobrazení poděkování
     document.getElementById('formSection').style.display = 'none';
     document.getElementById('successBox').style.display = 'block';
 
-    // Pokud není připojený online webhook, nabídne příjemci i jednoklikový e-mail
-    if (!webhookSent) {
+    if (!emailSent) {
       const subject = encodeURIComponent(`Letter ${letterId} Delivered!`);
       const body = encodeURIComponent(`Hi Sebastián,\n\nYour letter (${letterId}) to ${recipientName} arrived safely!\n\nMessage: ${note || 'Greetings!'}`);
       document.getElementById('fallbackMailLink').innerHTML =
-        `Want to send a quick email backup too? <a href="mailto:?subject=${subject}&body=${body}" style="color:#065f46; font-weight:bold;">Open pre-filled email</a>`;
+        `Backup option: <a href="mailto:?subject=${subject}&body=${body}" style="color:#065f46; font-weight:bold;">Open pre-filled email</a>`;
+    } else {
+      document.getElementById('fallbackMailLink').textContent = `Logged ID: ${letterId} • ${recipientName}`;
     }
+
+    btn.disabled = false;
+    btn.textContent = '✅ Confirm Letter Delivered';
   }
 
   function renderLocalLogs() {
@@ -384,7 +405,7 @@
     container.innerHTML = logs.map(l =>
       `<div style="border-bottom:1px solid #ddd; padding:4px 0;">
         <strong>${l.id}</strong> (${l.recipient}) – ${new Date(l.time).toLocaleString('cs-CZ')}<br>
-        <em>Zpráva:</em> ${l.note}
+        <em>Vzkaz:</em> ${l.note}
       </div>`
     ).join('');
   }
